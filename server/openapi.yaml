@@ -1,0 +1,835 @@
+openapi: 3.0.3
+info:
+  title: Market Dashboard API
+  description: >
+    Market data, news, watchlist, portfolio, and alerts for the Market
+    Dashboard. Backed by Finnhub (US-only free tier) and Yahoo Finance's
+    public endpoints (global fallback), plus a keyless RSS/Google News layer.
+    See the repo's CLAUDE.md for the full data-source architecture.
+  version: "1.0.0"
+servers:
+  - url: http://localhost:4000/api
+    description: Local development
+
+tags:
+  - name: Movers
+  - name: News
+  - name: Watchlist
+  - name: History
+  - name: Symbol
+  - name: Search
+  - name: Indexes
+  - name: Portfolio
+  - name: Alerts
+  - name: Favorites
+
+paths:
+  /health:
+    get:
+      summary: Health check
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+
+  /movers:
+    get:
+      tags: [Movers]
+      summary: Top gainers/losers/most-active for a region or asset class
+      parameters:
+        - $ref: "#/components/parameters/Region"
+      responses:
+        "200":
+          description: Movers for the region
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MoversResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "502":
+          $ref: "#/components/responses/UpstreamError"
+
+  /news:
+    get:
+      tags: [News]
+      summary: Aggregated news for a region, asset class, or "all"
+      description: >
+        Merges Finnhub (US only), Yahoo search-news, and keyless RSS feeds
+        (general + category-specific outlets). `region=all` fans out across
+        every region's own cache and merges/dedupes the results.
+      parameters:
+        - name: region
+          in: query
+          schema:
+            type: string
+            default: all
+            enum: [all, us, eu, asia, fx, rates, futures, crypto, etf]
+      responses:
+        "200":
+          description: News articles, most recent first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Article"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "502":
+          $ref: "#/components/responses/UpstreamError"
+
+  /watchlist:
+    get:
+      tags: [Watchlist]
+      summary: Get the tracked symbol list for one region, or all regions
+      description: >
+        This is the region/category-scoped "Tracked List" that powers
+        Movers/Losers/Active rankings — distinct from the flat personal
+        watchlist under /favorites.
+      parameters:
+        - name: region
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/RegionKey"
+          description: Omit to get every region's list keyed by region.
+      responses:
+        "200":
+          description: Symbol list for the region, or a map of all regions
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: "#/components/schemas/WatchlistResponse"
+                  - type: object
+                    additionalProperties:
+                      type: array
+                      items:
+                        type: string
+        "400":
+          $ref: "#/components/responses/BadRequest"
+    post:
+      tags: [Watchlist]
+      summary: Add a symbol to a region's tracked list
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [region, symbol]
+              properties:
+                region:
+                  $ref: "#/components/schemas/RegionKey"
+                symbol:
+                  type: string
+      responses:
+        "201":
+          description: Updated symbol list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WatchlistResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /watchlist/{region}/{symbol}:
+    delete:
+      tags: [Watchlist]
+      summary: Remove a symbol from a region's tracked list
+      parameters:
+        - name: region
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/RegionKey"
+        - name: symbol
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Updated symbol list
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WatchlistResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /history:
+    get:
+      tags: [History]
+      summary: Historical price points for a symbol
+      parameters:
+        - name: symbol
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: range
+          in: query
+          schema:
+            type: string
+            default: 1mo
+            enum: [1d, 5d, 1mo, 6mo, 1y, 5y]
+      responses:
+        "200":
+          description: Time series of closing prices
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  symbol:
+                    type: string
+                  range:
+                    type: string
+                  points:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        time:
+                          type: integer
+                          description: Unix epoch milliseconds
+                        close:
+                          type: number
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "502":
+          $ref: "#/components/responses/UpstreamError"
+
+  /symbol/{symbol}:
+    get:
+      tags: [Symbol]
+      summary: Quote, profile, and description for one symbol
+      parameters:
+        - $ref: "#/components/parameters/SymbolPath"
+      responses:
+        "200":
+          description: Symbol info
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  symbol:
+                    type: string
+                  quote:
+                    nullable: true
+                    type: object
+                    properties:
+                      price: { type: number }
+                      change: { type: number }
+                      changePercent: { type: number }
+                      high: { type: number }
+                      low: { type: number }
+                      prevClose: { type: number }
+                  profile:
+                    nullable: true
+                    type: object
+                    properties:
+                      name: { type: string, nullable: true }
+                      exchange: { type: string, nullable: true }
+                      industry: { type: string, nullable: true }
+                      logo: { type: string, nullable: true }
+                      marketCap: { type: number, nullable: true }
+                      currency: { type: string, nullable: true }
+                      weburl: { type: string, nullable: true }
+                      ipo: { type: string, nullable: true }
+                      description: { type: string, nullable: true }
+                      descriptionUrl: { type: string, nullable: true }
+        "502":
+          $ref: "#/components/responses/UpstreamError"
+
+  /symbol/{symbol}/news:
+    get:
+      tags: [Symbol]
+      summary: News for one symbol
+      description: >
+        Merges Finnhub company-news (US only), Yahoo search-news, and Google
+        News' keyless RSS search — queried in parallel and deduped.
+      parameters:
+        - $ref: "#/components/parameters/SymbolPath"
+      responses:
+        "200":
+          description: News articles for the symbol, most recent first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Article"
+        "502":
+          $ref: "#/components/responses/UpstreamError"
+
+  /search:
+    get:
+      tags: [Search]
+      summary: Autocomplete search across stocks, indexes, and ETFs
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Matching symbols
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    symbol: { type: string }
+                    name: { type: string }
+                    exchange: { type: string, nullable: true }
+                    type:
+                      type: string
+                      enum: [EQUITY, INDEX, ETF]
+        "502":
+          $ref: "#/components/responses/UpstreamError"
+
+  /indexes:
+    get:
+      tags: [Indexes]
+      summary: List curated benchmark indexes
+      parameters:
+        - name: region
+          in: query
+          schema:
+            type: string
+        - name: quotes
+          in: query
+          description: Set to "true" to include a live quote per index
+          schema:
+            type: string
+            enum: ["true", "false"]
+      responses:
+        "200":
+          description: Index summaries (with quotes if requested)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    key: { $ref: "#/components/schemas/IndexKey" }
+                    symbol: { type: string }
+                    name: { type: string }
+                    region: { type: string }
+                    quote:
+                      $ref: "#/components/schemas/Quote"
+        "502":
+          $ref: "#/components/responses/UpstreamError"
+
+  /indexes/{key}:
+    get:
+      tags: [Indexes]
+      summary: Index detail with quote and description
+      parameters:
+        - name: key
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/IndexKey"
+      responses:
+        "200":
+          description: Index detail
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  key: { $ref: "#/components/schemas/IndexKey" }
+                  symbol: { type: string }
+                  name: { type: string }
+                  region: { type: string }
+                  description: { type: string, nullable: true }
+                  componentsNote: { type: string, nullable: true }
+                  componentCount: { type: integer }
+                  quote: { $ref: "#/components/schemas/Quote" }
+        "404":
+          description: Unknown index key
+        "502":
+          $ref: "#/components/responses/UpstreamError"
+
+  /indexes/{key}/components:
+    get:
+      tags: [Indexes]
+      summary: Weighted component table for an index
+      description: >
+        Dow is genuinely price-weighted; other indexes approximate
+        market-cap weighting via Finnhub profile data where available
+        (US constituents only) and fall back to price-weighting otherwise —
+        `weightBasis` on each item flags which was used.
+      parameters:
+        - name: key
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/IndexKey"
+      responses:
+        "200":
+          description: Weighted components
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  allOf:
+                    - $ref: "#/components/schemas/Quote"
+                    - type: object
+                      properties:
+                        weight:
+                          type: number
+                          nullable: true
+                        weightBasis:
+                          type: string
+        "404":
+          description: Unknown index key
+        "502":
+          $ref: "#/components/responses/UpstreamError"
+
+  /positions:
+    get:
+      tags: [Portfolio]
+      summary: Current holdings (derived from the transaction ledger) with live gain/loss
+      description: >
+        Positions are computed from /positions/transactions via an
+        average-cost method, then enriched with live quotes. Totals in the
+        summary are normalized to EUR (see `fxRate` per position and
+        `hasUnconvertible` on the summary) since holdings can span multiple
+        currencies.
+      responses:
+        "200":
+          description: Enriched positions and portfolio summary
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  positions:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Position"
+                  summary:
+                    $ref: "#/components/schemas/PortfolioSummary"
+        "502":
+          $ref: "#/components/responses/UpstreamError"
+
+  /positions/{symbol}:
+    delete:
+      tags: [Portfolio]
+      summary: Close a position (deletes every transaction for the symbol)
+      parameters:
+        - $ref: "#/components/parameters/SymbolPath"
+      responses:
+        "200":
+          description: Remaining transactions
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  transactions:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Transaction"
+
+  /positions/transactions:
+    get:
+      tags: [Portfolio]
+      summary: List every buy/sell transaction (the raw ledger)
+      responses:
+        "200":
+          description: Transactions, most recent first, each enriched with the symbol's name
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Transaction"
+    post:
+      tags: [Portfolio]
+      summary: Record a buy or sell transaction
+      description: A sell is rejected if it exceeds the shares currently held for that symbol.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TransactionInput"
+      responses:
+        "201":
+          description: Created transaction
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /positions/transactions/{id}:
+    put:
+      tags: [Portfolio]
+      summary: Edit a transaction
+      description: >
+        Validated the same way as creating one, including the oversell
+        check — computed against the ledger with this transaction excluded.
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TransactionInput"
+      responses:
+        "200":
+          description: Updated transaction
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Transaction"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+    delete:
+      tags: [Portfolio]
+      summary: Delete a transaction
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "200":
+          description: Remaining transactions
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  transactions:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Transaction"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /alerts:
+    get:
+      tags: [Alerts]
+      summary: List price alerts with live trigger status
+      responses:
+        "200":
+          description: Alerts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Alert"
+        "502":
+          $ref: "#/components/responses/UpstreamError"
+    post:
+      tags: [Alerts]
+      summary: Create a price alert
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [symbol, condition, target]
+              properties:
+                symbol:
+                  type: string
+                condition:
+                  type: string
+                  enum: [above, below]
+                target:
+                  type: number
+      responses:
+        "201":
+          description: Created alert
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Alert"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /alerts/{id}:
+    delete:
+      tags: [Alerts]
+      summary: Delete an alert
+      parameters:
+        - $ref: "#/components/parameters/IdPath"
+      responses:
+        "200":
+          description: Remaining alerts
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  alerts:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Alert"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /favorites:
+    get:
+      tags: [Favorites]
+      summary: List the personal watchlist with live quotes
+      description: Flat, region-agnostic — distinct from the region-scoped /watchlist ("Tracked List").
+      responses:
+        "200":
+          description: Favorited symbols with quotes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Quote"
+        "502":
+          $ref: "#/components/responses/UpstreamError"
+    post:
+      tags: [Favorites]
+      summary: Add a symbol to the personal watchlist
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [symbol]
+              properties:
+                symbol:
+                  type: string
+      responses:
+        "201":
+          description: Updated favorites
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  symbols:
+                    type: array
+                    items:
+                      type: string
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /favorites/{symbol}:
+    delete:
+      tags: [Favorites]
+      summary: Remove a symbol from the personal watchlist
+      parameters:
+        - $ref: "#/components/parameters/SymbolPath"
+      responses:
+        "200":
+          description: Updated favorites
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  symbols:
+                    type: array
+                    items:
+                      type: string
+
+components:
+  parameters:
+    Region:
+      name: region
+      in: query
+      schema:
+        $ref: "#/components/schemas/RegionKey"
+      description: Defaults to "us" for movers.
+    SymbolPath:
+      name: symbol
+      in: path
+      required: true
+      schema:
+        type: string
+      example: AAPL
+    IdPath:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+
+  responses:
+    BadRequest:
+      description: Invalid input
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    UpstreamError:
+      description: Upstream data source failed
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+
+    RegionKey:
+      type: string
+      description: Geographic region or asset-class category — both are the same backend concept.
+      enum: [us, eu, asia, fx, rates, futures, crypto, etf]
+
+    IndexKey:
+      type: string
+      enum:
+        [dji, spx, ndx, dax, cac, ukx, sx5e, ftmib, ibex, stoxx600, nikkei, hangseng, sensex]
+
+    Quote:
+      type: object
+      properties:
+        symbol: { type: string }
+        name: { type: string, nullable: true }
+        price: { type: number, nullable: true }
+        change: { type: number, nullable: true }
+        changePercent: { type: number, nullable: true }
+        high: { type: number, nullable: true }
+        low: { type: number, nullable: true }
+        prevClose: { type: number, nullable: true }
+        volume: { type: number, nullable: true }
+        currency: { type: string, nullable: true }
+        exchange: { type: string, nullable: true }
+
+    Article:
+      type: object
+      properties:
+        id: { type: string, nullable: true }
+        headline: { type: string }
+        summary: { type: string }
+        source: { type: string }
+        url: { type: string }
+        image: { type: string, nullable: true }
+        related: { type: string, nullable: true }
+        datetime:
+          type: integer
+          nullable: true
+          description: Unix epoch milliseconds
+
+    MoversResponse:
+      type: object
+      properties:
+        gainers: { type: array, items: { $ref: "#/components/schemas/Quote" } }
+        losers: { type: array, items: { $ref: "#/components/schemas/Quote" } }
+        mostActive: { type: array, items: { $ref: "#/components/schemas/Quote" } }
+        all: { type: array, items: { $ref: "#/components/schemas/Quote" } }
+        updatedAt: { type: string, format: date-time }
+
+    WatchlistResponse:
+      type: object
+      properties:
+        region: { $ref: "#/components/schemas/RegionKey" }
+        symbols:
+          type: array
+          items:
+            type: string
+
+    TransactionInput:
+      type: object
+      required: [symbol, type, shares, price]
+      properties:
+        symbol: { type: string }
+        type: { type: string, enum: [buy, sell] }
+        shares: { type: number, minimum: 0, exclusiveMinimum: true }
+        price: { type: number, minimum: 0 }
+        date:
+          type: string
+          format: date
+          description: Defaults to now if omitted.
+
+    Transaction:
+      allOf:
+        - $ref: "#/components/schemas/TransactionInput"
+        - type: object
+          properties:
+            id: { type: string }
+            name:
+              type: string
+              nullable: true
+              description: Only present on GET /positions/transactions (enriched from a live quote).
+
+    Position:
+      type: object
+      properties:
+        symbol: { type: string }
+        shares: { type: number }
+        costBasis:
+          type: number
+          description: Average cost per share (running-average-cost method).
+        realizedGainLoss:
+          type: number
+          description: In the position's native currency.
+        currentPrice: { type: number, nullable: true }
+        name: { type: string, nullable: true }
+        changePercent: { type: number, nullable: true }
+        currency: { type: string, nullable: true }
+        fxRate:
+          type: number
+          nullable: true
+          description: Multiplier to convert native currency to EUR; null if unresolvable.
+        costTotal: { type: number }
+        marketValue: { type: number, nullable: true }
+        gainLoss: { type: number, nullable: true }
+        gainLossPercent: { type: number, nullable: true }
+        costTotalBase: { type: number, nullable: true }
+        marketValueBase: { type: number, nullable: true }
+        gainLossBase: { type: number, nullable: true }
+        realizedGainLossBase: { type: number, nullable: true }
+
+    PortfolioSummary:
+      type: object
+      properties:
+        currency:
+          type: string
+          enum: [EUR]
+        totalCost: { type: number }
+        totalValue: { type: number }
+        totalGainLoss: { type: number }
+        totalGainLossPercent: { type: number, nullable: true }
+        realizedGainLoss:
+          type: number
+          description: Includes fully-closed (shares = 0) symbols.
+        hasUnconvertible:
+          type: boolean
+          description: True if any holding's currency couldn't be converted to EUR — totals may be understated.
+
+    Alert:
+      type: object
+      properties:
+        id: { type: string }
+        symbol: { type: string }
+        condition: { type: string, enum: [above, below] }
+        target: { type: number }
+        currentPrice: { type: number, nullable: true }
+        name: { type: string, nullable: true }
+        triggered: { type: boolean }

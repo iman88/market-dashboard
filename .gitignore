@@ -1,0 +1,23 @@
+node_modules/
+dist/
+.env
+server/data/
+
+# One-off API response dumps
+api-check.json
+
+# IDE / editor
+.idea/
+.vscode/
+.claude/settings.local.json
+
+# Playwright MCP browser-check output (snapshots, console logs)
+.playwright-mcp/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# logs
+npm-debug.log*
+*.log

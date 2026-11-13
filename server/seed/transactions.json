@@ -1,0 +1,11 @@
+[
+  { "id": "DEMO-1", "symbol": "AAPL", "type": "buy", "shares": 10, "price": 185.5, "date": "2026-01-15" },
+  { "id": "DEMO-2", "symbol": "MSFT", "type": "buy", "shares": 5, "price": 410, "date": "2026-02-03" },
+  { "id": "DEMO-3", "symbol": "NVDA", "type": "buy", "shares": 20, "price": 120.25, "date": "2026-02-20" },
+  { "id": "DEMO-4", "symbol": "NVDA", "type": "sell", "shares": 8, "price": 145, "date": "2026-06-10" },
+  { "id": "DEMO-5", "symbol": "ASML.AS", "type": "buy", "shares": 3, "price": 640, "date": "2026-03-12" },
+  { "id": "DEMO-6", "symbol": "SIE.DE", "type": "buy", "shares": 8, "price": 195.4, "date": "2026-04-01" },
+  { "id": "DEMO-7", "symbol": "EUNL.DE", "type": "buy", "shares": 25, "price": 98.4, "date": "2026-01-05" },
+  { "id": "DEMO-8", "symbol": "EUNL.DE", "type": "buy", "shares": 15, "price": 104.2, "date": "2026-05-05" },
+  { "id": "DEMO-9", "symbol": "AAPL", "type": "buy", "shares": 5, "price": 201, "date": "2026-07-22" }
+]

@@ -1,0 +1,89 @@
+:root {
+  /* Design language adapted from Kraken's DESIGN.md (getdesign.md/kraken) —
+     purple-accented, data-dense fintech. Kraken's own proprietary
+     Kraken-Brand/Kraken-Product fonts aren't available, so this uses their
+     documented fallback (IBM Plex Sans) for both. */
+  --text: #4b4e63;
+  --text-h: #101114;
+  --bg: #f7f7f9;
+  --panel: #ffffff;
+  --border: #dedee5;
+  --muted: #8688a0;
+  --accent: #7132f5;
+  --accent-dark: #5741d8;
+  --accent-subtle: rgba(113, 50, 245, 0.12);
+  --up: #149e61;
+  --down: #e5484d;
+  --radius: 12px;
+  --radius-sm: 8px;
+  --shadow: rgba(16, 17, 20, 0.05) 0px 4px 24px;
+
+  /* categorical series palette (dataviz skill reference order — fixed, never cycled) */
+  --series-1: #2a78d6;
+  --series-2: #008300;
+  --series-3: #e87ba4;
+  --series-4: #eda100;
+  --series-5: #1baf7a;
+  --series-6: #eb6834;
+  --series-7: #4a3aa7;
+  --series-8: #e34948;
+
+  font: 15px/1.5 "IBM Plex Sans", system-ui, "Segoe UI", Roboto, sans-serif;
+  color-scheme: light dark;
+  color: var(--text);
+  background: var(--bg);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --text: #b8b6c4;
+    --text-h: #f5f4f7;
+    --bg: #0d0c11;
+    --panel: #17151f;
+    --border: #2b2836;
+    --muted: #8b8898;
+    --accent: #9868ff;
+    --accent-dark: #7132f5;
+    --accent-subtle: rgba(152, 104, 255, 0.16);
+    --up: #22c17a;
+    --down: #f0696e;
+    --shadow: rgba(0, 0, 0, 0.35) 0px 8px 28px;
+
+    --series-1: #3987e5;
+    --series-2: #008300;
+    --series-3: #d55181;
+    --series-4: #c98500;
+    --series-5: #199e70;
+    --series-6: #d95926;
+    --series-7: #9085e9;
+    --series-8: #e66767;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+h1, h2, h3 {
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--text-h);
+  margin: 0 0 12px;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
