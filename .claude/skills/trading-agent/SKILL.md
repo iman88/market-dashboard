@@ -1,6 +1,6 @@
 ---
 name: trading-agent
-description: Runs the full trading-agent assessment pipeline over stocks/ETFs from this app's Tracked Lists (server/src/watchlists.js DEFAULT_WATCHLISTS) — data gathering, technical/fundamental/sentiment scoring, and ranking — to surface the highest-projected-gain candidates in the current market context. Invoke as "/trading-agent <SYMBOL>", "/trading-agent <region-or-category>" (us/eu/asia/fx/rates/futures/crypto/etf), or "/trading-agent --all". Use whenever asked to analyze, screen, score, or rank stocks/ETFs, or to run "the trading agent".
+description: Runs the full trading-agent assessment pipeline over stocks/ETFs from this app's Tracked Lists (server/src/watchlists.js DEFAULT_WATCHLISTS) — data gathering, technical/fundamental/sentiment scoring, and ranking — to surface the highest-projected-gain candidates in the current market context. Invoke as "/trading-agent SYMBOL", "/trading-agent REGION-OR-CATEGORY" (us/eu/asia/fx/rates/futures/crypto/etf), or "/trading-agent --all". Use whenever asked to analyze, screen, score, or rank stocks/ETFs, or to run "the trading agent".
 ---
 
 # Trading Agent
