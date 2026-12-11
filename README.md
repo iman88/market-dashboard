@@ -48,7 +48,7 @@ are placed and no position sizing is computed.
 
 ### Prerequisites
 
-- Node.js 22+ (the Dockerfiles use Node 22)
+- Node.js 24+ (the Dockerfiles use Node 24)
 - Your own free Finnhub API key (see below). No key is included in this repo.
 
 ### Get a Finnhub API key
@@ -145,7 +145,7 @@ which credits the author:
 
 | Component | Current version | End of life / event | Action needed | Urgency |
 |---|---|---|---|---|
-| Node.js | 22 (`node:22-alpine` in both Dockerfiles) | Supported until 30 Apr 2027 | Move to `node:24-alpine` (until Apr 2028) and pin the digest | Before Apr 2027 |
+| Node.js | 24 (`node:24-alpine` in both Dockerfiles; moved 2026-12-11) | Supported until 30 Apr 2028 | Pin the image digest; move to `node:26-alpine` (until Apr 2029) | Before Apr 2028 |
 | Express | 4.22.2 | — | Express 5.3 is out (major: route patterns and error handling change) | Plan |
 | dotenv | 16.6.1 | — | 18.0 is out (major). Node 22+ reads `.env` itself (`node --env-file`); consider dropping dotenv | Plan |
 | fast-xml-parser | 5.10.1 | — | 5.12.0 is out | Next quarterly update |
