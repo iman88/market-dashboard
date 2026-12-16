@@ -14,7 +14,9 @@ The README section "🔄 Maintenance & planned updates" is the checklist. Work t
    - `npm install <package>@<version>` in the right folder, so package-lock.json changes with it;
    - server: `npm test`; client: `npm run lint` and `npm run build`;
    - then `docker compose up --build` and open the app once: quotes load, a stock page renders.
-3. **Node.js**: change both Dockerfiles together and pin the image digest.
+3. **Node.js**: change both Dockerfiles together and pin the image digest: `docker pull node:<major>-alpine`, copy the
+   `Digest:` line into both `FROM` lines and their comment. Refresh the digest every quarter even without a major
+   change (security patches), then `docker compose build --no-cache`.
 4. **Market data sources**: if a test or the app shows a source failing, check whether the provider changed
    its response, fix the parser, and record it in the table.
 5. **Update the table**: new current versions, end-of-life dates, urgency (✅ when nothing is due) and the

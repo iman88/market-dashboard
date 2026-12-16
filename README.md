@@ -139,13 +139,14 @@ which credits the author:
 
 ## 🔄 Maintenance & planned updates
 
-> Versions in this repo are pinned or locked, so nothing changes by itself, but pinned versions age. The table
+> Versions are pinned or locked, so nothing changes by itself: npm dependencies by `package-lock.json` (the images
+> install with `npm ci`), the Docker base image by its digest. Pinned versions age. The table
 > says when each component needs a look. Checked on 2026-11-12. To run the maintenance, ask Claude to "run maintenance"
 > (the `maintain` skill).
 
 | Component | Current version | End of life / event | Action needed | Urgency |
 |---|---|---|---|---|
-| Node.js | 24 (`node:24-alpine` in both Dockerfiles; moved 2026-12-11) | Supported until 30 Apr 2028 | Pin the image digest; move to `node:26-alpine` (until Apr 2029) | Before Apr 2028 |
+| Node.js | 24.24.0 (`node:24-alpine` pinned by digest in both Dockerfiles, 2026-12-16) | Supported until 30 Apr 2028 | Every quarter: pull `node:24-alpine` and update the digest (security patches); move to `node:26-alpine` (until Apr 2029) | Before Apr 2028 |
 | Express | 4.22.2 | — | Express 5.3 is out (major: route patterns and error handling change) | Plan |
 | dotenv | 16.6.1 | — | 18.0 is out (major). Node 22+ reads `.env` itself (`node --env-file`); consider dropping dotenv | Plan |
 | fast-xml-parser | 5.10.1 | — | 5.12.0 is out | Next quarterly update |
