@@ -147,9 +147,10 @@ which credits the author:
 | Component | Current version | End of life / event | Action needed | Urgency |
 |---|---|---|---|---|
 | Node.js | 24.24.0 (`node:24-alpine` pinned by digest in both Dockerfiles, 2026-12-16) | Supported until 30 Apr 2028 | Every quarter: pull `node:24-alpine` and update the digest (security patches); move to `node:26-alpine` (until Apr 2029) | Before Apr 2028 |
-| Express | 4.22.2 | — | Express 5.3 is out (major: route patterns and error handling change) | Plan |
+| Express | 4.22.3 (`npm audit fix`, 2026-12-16) | — | Express 5.3 is out (major: route patterns and error handling change) | Plan |
 | dotenv | 16.6.1 | — | 18.0 is out (major). Node 22+ reads `.env` itself (`node --env-file`); consider dropping dotenv | Plan |
-| fast-xml-parser | 5.10.1 | — | 5.12.0 is out | Next quarterly update |
-| React / react-router-dom | 19.2.7 / 7.18.1 | — | 19.3.1 / 7.18.5 are out | Next quarterly update |
-| Vite / @vitejs/plugin-react / recharts / oxlint | 8.1.5 / 6.0.3 / 3.9.2 / 1.74.0 | — | 8.3.8 / 6.3.0 / 3.10.1 / 1.93.0 are out | Next quarterly update |
+| fast-xml-parser | 5.12.1 (`npm audit fix`, 2026-12-16) | — | Up to date | ✅ |
+| React / react-router-dom | 19.2.7 / 7.18.7 (router by `npm audit fix`, 2026-12-16) | — | React 19.3.1 is out | Next quarterly update |
+| Vite / @vitejs/plugin-react / recharts / oxlint | 8.4.4 (`npm audit fix`, 2026-12-16) / 6.0.3 / 3.9.2 / 1.74.0 | — | 6.3.0 / 3.10.1 / 1.93.0 are out | Next quarterly update |
+| Known vulnerabilities | `npm audit`: 0 in `server/` and `client/` (2026-12-16; was 8 incl. 1 critical, and 6 high) | — | Every quarter: `npm audit` in both, `npm audit fix` (not `--force` unread), rebuild the images | Next quarterly update |
 | Market data sources | Finnhub free tier, Yahoo Finance public endpoints | Can change or limit access without notice (Yahoo's are unofficial) | Run the server tests monthly; when a source breaks, fix its parser and note the change here | Monthly, with the tests |

@@ -10,6 +10,8 @@ The README section "🔄 Maintenance & planned updates" is the checklist. Work t
 1. **Check what is current** (do not rely on memory):
    - npm packages: `npm outdated` in `server/` and in `client/`.
    - Node.js support dates: https://endoflife.date/api/nodejs.json (use an LTS line).
+   - Known vulnerabilities: `npm audit` in `server/` and in `client/`. Fix with `npm audit fix` (never `--force`
+     without reading what it upgrades), then rebuild the images; a high or critical one that stays is its own ⚠️ row.
 2. **Apply one update at a time**, each as its own change:
    - `npm install <package>@<version>` in the right folder, so package-lock.json changes with it;
    - server: `npm test`; client: `npm run lint` and `npm run build`;
